@@ -92,7 +92,7 @@ local_search:
   CDN:
 
 # 站点图标和头像
-favicon: /favicon.ico
+favicon: /img/moon-cloud.ico
 avatar:
   img: /img/avatar.jpg
   effect: false
@@ -516,7 +516,7 @@ console:
   enable: false
 diytitle:
   enable: true
-  leaveTitle: 页面还在，等你回来
+  leaveTitle: 是唯无作，作则万窍怒呺。
   backTitle: 欢迎回来，继续学习吧
 nav_music:
   enable: false
