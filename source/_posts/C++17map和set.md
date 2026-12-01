@@ -643,7 +643,7 @@ public:
 			if (cur->_kv.first < kv.first)
 			{
 				parent = cur;
-				cur = cur->_right
+				cur = cur->_right;
 			}
 			else if (cur->_kv.first > kv.first)
 			{
@@ -659,7 +659,7 @@ public:
 		cur = new Node(kv);
 		if (parent->_kv.first < kv.first)
 		{
-			parent->_rignht = cur;
+			parent->_right = cur;
 			cur->_parent = parent;
 		}
 		else
@@ -694,10 +694,190 @@ public:
 			else if (parent->_bf == 2 || parent->_bf == -2)
 			{
 				// 出现问题，需要选择
-			}
+				// 1.旋转完成之后还是搜索树
+				// 2.旋转完成之后还是平衡
+				// 
+				// 左单旋:parent=2
+				// 1.subR的左边给成parent的右边
+				// 2.parent变成subR的右边
 
+				/*
+				  x 
+				    x 
+			          x	
+				*/
+				if (parent->_bf == 2) 
+				{
+					if (cur->_bf == 1)
+					{
+						RotateL(parent);
+					}
+					else if (cur->_bf == -1)
+					{
+						RotateRL(parent);
+					}
+
+				}
+				/*
+					  x
+					x
+				  x
+				*/
+				else if (parent->_bf == -2)
+				{
+					if (cur->_bf == -1)
+					{
+						RotateR(parent);
+					}
+					else if (cur->_bf == 1)
+					{
+						RotateLR(parent);
+					}
+				}
+			}
+			break;
 		}
 		return true;
+	}
+
+	void RotateL(Node* parent)
+	{
+		Node* pparent = parent->_parent;
+		Node* subR = parent->_right;
+		Node* subRL = subR->_left;
+
+		parent->_right = subRL;
+		if (subRL)  // subRL不是空的时候需要指向父亲节点
+			subRL->_parent = parent;
+
+		subR->_left = parent;
+		parent->_parent = subR;
+
+		// 1.parent是_root,现在subR是整棵树的根
+		// 2.parent为根的树只是整颗树中的子树，改变链接关系，那么subR要顶替他的位置
+		if (parent == _root)
+		{
+			_root = subR;
+			subR->_parent = nullptr;
+		}
+		else
+		{
+			if (pparent->_left == parent)
+				pparent->_left = subR;
+			else
+				pparent->_right = subR;
+
+			subR->_parent = pparent;
+		}
+
+		parent->_bf = subR->_bf = 0;
+	}
+
+	void RotateR(Node* parent)
+	{
+		Node* sunL = parent->_left;
+		Node* sunLR = sunL->_right;
+		Node* pparent = parent->_parent;
+
+		parent->_left = sunLR;
+		if (sunLR)
+			sunLR->_parent = parent;
+
+		sunL->_right = parent;
+		parent->_parent = sunL;
+
+		if (parent == _root)
+		{
+			_root = sunL;
+			sunL->_parent = nullptr;
+		}
+		else
+		{
+			if (pparent->_left == parent)
+				pparent->_left = sunL;
+			else
+				pparent->_right = sunL;
+
+			sunL->_parent = pparent;
+		}
+
+		parent->_bf = sunL->_bf = 0;
+	}
+
+	void RotateLR(Node* parent)
+	{
+		Node* subL = parent->_left;
+		Node* subLR = subL->_right;
+		int bf = subLR->_bf;
+
+		RotateL(subL);
+		RotateR(parent);
+
+		if (bf == 1)
+		{
+			parent->_bf = 0;
+			subL->_bf = -1;
+			subLR->_bf = 0;
+		}
+		else if (bf == -1)
+		{
+			parent->_bf = 1;
+			subL->_bf = 0;
+			subLR->_bf = 0;
+		}
+		else if(bf == 0)
+		{
+			parent->_bf = 0;
+			subL->_bf = 0;
+			subLR->_bf = 0;
+
+		}
+	}
+
+	void RotateRL(Node* parent)
+	{
+		Node* subR = parent->_right;
+		Node* subRL = subR->_left;
+
+		int bf = subRL->_bf;
+
+		RotateR(parent->_right);
+		RotateL(parent);
+
+		if (bf == -1)
+		{
+			parent->_bf = 0;
+			subR->_bf = 1;
+			subRL->_bf = 0;
+		}
+		else if (bf == 1)
+		{
+			subR->_bf = 0;
+			parent->_bf = -1;
+			subRL->_bf = 0;
+		}
+		else if (bf == 0)
+		{
+			subR->_bf = 0;
+			parent->_bf = 0;
+			subRL->_bf = 0;
+		}
+
+	}
+	void Inorder() const
+	{
+		InorderHelper(_root);
+	}
+
+private:
+	void InorderHelper(const Node* root) const
+	{
+		if (root == nullptr)
+			return;
+
+		InorderHelper(root->_left);
+		cout << root->_kv.first << " " << root->_kv.second << endl;
+		InorderHelper(root->_right);
 	}
 
 private:
@@ -706,6 +886,16 @@ private:
 
 int main()
 {
+	int a[] = { 16, 3, 7, 11, 9, 26, 18, 14, 15 };
+
+	AVLTree<int, int> t;
+
+	for (auto e : a)
+	{
+		t.insert(make_pair(e, e));
+	}
+
+	t.Inorder();
 
 	return 0;
 }
