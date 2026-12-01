@@ -17,7 +17,9 @@ order: 11
 
 # 1.stack
 
-**stack没有迭代器**
+**stack没有迭代器：因为迭代器遍历的时候支持修改**
+
+**先进后出，只能访问栈顶的数据**
 
 ```c++
 #include <iostream>
@@ -44,12 +46,15 @@ void test()
 int main()
 {
 	test();
-
 	return 0;
 }
 ```
 
 # 2.queue
+
+**queue没有迭代器：因为迭代器遍历的时候支持修改**
+
+**先进先出，只能访问队列前面的数据**
 
 ```c++
 #include <iostream>
@@ -76,12 +81,13 @@ void test()
 int main()
 {
 	test();
-
 	return 0;
 }
 ```
 
 # 3.priority_queue
+
+**本质是一个 通过仿函数控制的大小堆。**
 
 ```c++
 #include <iostream>

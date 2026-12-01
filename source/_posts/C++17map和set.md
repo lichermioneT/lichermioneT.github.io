@@ -316,6 +316,8 @@ int main()
 
 ## 3.5[]
 
+**[] 插入+修改  或者 修改。  一般不用进行查找。**
+
 ```c++
 #include <iostream>
 #include <map>
@@ -338,21 +340,376 @@ int main()
 
 ```c++
 (*((this->insert(make_pair(k, mapped_type()))).first)).second
-    (this->insert(make_pair(k, mapped_type()))
-    // insert的的返回值是迭代器 + 布尔值
+    (this->insert(make_pair(k, mapped_type()))                 // // insert的的返回值是迭代器 + 布尔值
    ((this->insert(make_pair(k, mapped_type()))).first)         // 迭代器
 (*((this->insert(make_pair(k, mapped_type()))).first)).second  // 迭代器第二个值
 ```
 
+```c++
+#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+int main()
+{
+	map<string, int> m;
+	string str[]{ "西瓜","西瓜", "西瓜", "西瓜", "西瓜", "西瓜", "南瓜","南瓜", "南瓜", "南瓜", "南瓜", "南瓜", "北瓜" };
+	for (auto& e : str)
+	{
+		pair<map<string, int>::iterator, bool> ret = m.insert(make_pair(e, 1));
+		if (!ret.second)
+		{
+			ret.first->second++;
+		}
+	}
+
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << " ";
+	}
+	cout << endl;
+
+	return 0;
+}
+```
+
+```c++
+#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+void print(const map<string, int>& m)
+{
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << " ";
+	}
+	cout << endl;
+}
+
+int main()
+{
+	map<string, int> m;
+	string str[]{ "西瓜","西瓜", "西瓜", "西瓜", "西瓜", "西瓜", "南瓜","南瓜", "南瓜", "南瓜", "南瓜", "南瓜", "北瓜" };
+	for (auto& e : str)
+	{
+		// 1.水果不在则插入， insert pair<str,0>; 返回插入对象的迭代器的value值的引用
+		// 2.水果在，返回已在位置的迭代器的value值
+		m[e]++; // 
+		/*
+		 auto it = m.insert(e,int()); // 迭代 + bool
+		 it.first; // 迭代器
+		 first.second; // 迭代器的二个值
+		*/
+		// insert
+	}
+
+	print(m);
+
+	m["香蕉"];  // 插入 返回key对应value的引用
+	print(m);
+
+	m["香蕉"] = 2; // 修改
+	print(m);
+
+	cout << m["香蕉"] << endl; // 查找
+	print(m);
+
+	m["哈密瓜"] = 5; // 插入+修改
+	print(m);
+
+	return 0;
+}
+```
+
+**1. 增加 insert []**
+
+**2. 删除 erase**
+
+**3. 插入 find**
+
+**4 改 []**
+
+**5 遍历**
 
 
 
+## 3.6删除
+
+```c++
+#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+int main()
+{
+	map<string, int> m;
+	m.insert(make_pair("one", 1));
+	m.insert(make_pair("two", 2));
+	m.insert(make_pair("three", 3));
+	m.insert(make_pair("four", 4));
+	m.insert(make_pair("five", 5));
+	m.insert(make_pair("six", 6));
+
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << " ";
+	}
+	cout << endl;
+
+	string str("one");
+	auto it = m.find(str);
+
+	auto it2 = m.erase(it);
+
+// 迭代器删除，返回的是下一个元素的位置
+	cout << it2->first << endl;
+	cout << it2->second << endl;
+
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << " ";
+	}
+	cout << endl;
 
 
+	return 0;
+}
+```
+
+```c++
+#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+int main()
+{
+	map<string, int> m;
+	m.insert(make_pair("one", 1));
+	m.insert(make_pair("two", 2));
+	m.insert(make_pair("three", 3));
+	m.insert(make_pair("four", 4));
+	m.insert(make_pair("five", 5));
+	m.insert(make_pair("six", 6));
+
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << " ";
+	}
+	cout << endl;
+
+	string str("one");
+
+	auto it2 = m.erase(str);
+
+// 元素删除，是删除了几个的
+	cout << "it2:" << it2 << endl;
+
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << " ";
+	}
+	cout << endl;
 
 
+	return 0;
+}
+```
 
+## 3.7 multiset
 
+```c++
+#include <iostream>
+#include <set>
+#include <string>
+using namespace std;
 
+int main()
+{
+// 允许键值冗余
+	multiset<int> m;
+	m.insert(1);
+	m.insert(1);
+	m.insert(22);
+	m.insert(22);
+	m.insert(33);
+	m.insert(33);
 
+	for (auto e : m)
+	{
+		cout << e << " ";
+	}
+	cout << endl;
+
+	return 0;
+}
+```
+
+## 3.8 multimap
+
+**multi_map和map和区别上上面是一样的
+附加的是multimap没有operator[]，因为当有多个相同的key是，不知道返回哪个key对应的valuel**
+
+```c++
+#include <iostream>
+#include <set>
+#include <map>
+#include <string>
+using namespace std;
+
+int main()
+{
+	multimap<int, string> m;
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+	m.insert(make_pair(1, "one"));
+
+	for (auto e : m)
+	{
+		cout << e.first << " " << e.second << endl;
+	}
+
+	return 0;
+}
+```
+
+# 4.1 AVL 树
+
+**1搜索二叉树**
+
+**2.要求树的左右子树的高度差不超过1，树左子树和右子树也满足高度差不超过1.(当前树及所有子树都要满足前面的要求**
+
+**3.为了方便，我们引入平衡因子。  右子树高度-左子树高度。**
+
+```c++
+#include <iostream>
+using namespace std;
+
+template<class K, class V>
+struct AVLTreeNode
+{
+	AVLTreeNode<K, V>* _left;
+	AVLTreeNode<K, V>* _right;
+	AVLTreeNode<K, V>* _parent;
+	int _bf;
+	pair<K, V> _kv;
+
+	AVLTreeNode(const pair<K, V>& kv)
+		:_left(nullptr)
+		,_right(nullptr)
+		,_parent(nullptr)
+		,_bf(0)
+		,_kv(kv)
+	{}
+};
+
+template<class K, class V>
+class AVLTree
+{
+	using Node = AVLTreeNode<K, V>;
+public:
+	// 1.插入节点只会影响它的祖先
+	// 2.也不是所有的祖先都会受到印象
+	//   cur是parent的左,parent->bf--
+	//   cur是parent的右,parent->bf++
+	// 3.如果parent->bf==0 parent的高度不变，更新完成。说明parent的bf是1或者-1。变成零把parent低的那边填上了，高度不变，对上层没有影响
+	// 4.更新完成parent的bf==1或者parent==-1, parent高度变了继续往上更新。 更新前parent的bf=0,现在-1 or 1.上层有影响继续更新。
+	// 5.更新完成parent的bf, 如果parent的bf==2或者parent==-2,出现了问题，现在需要旋转处理
+	bool insert(const pair<K, V>& kv)
+	{
+		if (_root == nullptr)
+		{
+			_root = new Node(kv);
+			return true;
+		}
+		
+		Node* parent = nullptr;
+		Node* cur = _root;
+		while (cur)
+		{
+			if (cur->_kv.first < kv.first)
+			{
+				parent = cur;
+				cur = cur->_right
+			}
+			else if (cur->_kv.first > kv.first)
+			{
+				parent = cur;
+				cur = cur->_left;
+			}
+			else
+			{
+				return false;
+			}
+		}
+
+		cur = new Node(kv);
+		if (parent->_kv.first < kv.first)
+		{
+			parent->_rignht = cur;
+			cur->_parent = parent;
+		}
+		else
+		{
+			parent->_left = cur;
+			cur->_parent = parent;
+		}
+
+		// 更新平衡因子
+		while (parent)
+		{
+			if (cur == parent->_right)
+			{
+				parent->_bf++;
+			}
+			else
+			{
+				parent->_bf--;
+			}
+
+			if (parent->_bf == 0)
+			{
+				// 高度不变
+				break;
+			}
+			else if (parent->_bf == 1 || parent->_bf == -1)
+			{
+				// 继续往上更新
+				cur = parent;
+				parent = parent->_parent;
+			}
+			else if (parent->_bf == 2 || parent->_bf == -2)
+			{
+				// 出现问题，需要选择
+			}
+
+		}
+		return true;
+	}
+
+private:
+	Node* _root = nullptr;
+};
+
+int main()
+{
+
+	return 0;
+}
+```
+
+# 4.2 红黑树
 
