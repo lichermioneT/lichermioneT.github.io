@@ -734,8 +734,10 @@ public:
 						RotateLR(parent);
 					}
 				}
+
+				break;
 			}
-			break;
+		
 		}
 		return true;
 	}
@@ -869,6 +871,13 @@ public:
 		InorderHelper(_root);
 	}
 
+	bool IsBalance() const
+	{
+		return IsBalanceHelper(_root) != -1;
+	}
+
+	
+
 private:
 	void InorderHelper(const Node* root) const
 	{
@@ -878,6 +887,46 @@ private:
 		InorderHelper(root->_left);
 		cout << root->_kv.first << " " << root->_kv.second << endl;
 		InorderHelper(root->_right);
+	}
+
+	int IsBalanceHelper(const Node* root) const
+	{
+		if (root == nullptr)
+			return 0;
+
+		// 获取左子树高度
+		int leftHeight = IsBalanceHelper(root->_left);
+
+		// 左子树不平衡
+		if (leftHeight == -1)
+			return -1;
+
+		// 获取右子树高度
+		int rightHeight = IsBalanceHelper(root->_right);
+
+		// 右子树不平衡
+		if (rightHeight == -1)
+			return -1;
+
+		// 计算真实的平衡因子
+		int bf = rightHeight - leftHeight;
+
+		// 判断平衡因子是否正确
+		if (bf != root->_bf)
+		{
+			cout << root->_kv.first << " 平衡因子异常" << endl;
+			return -1;
+		}
+
+		// 判断当前节点是否平衡
+		if (bf > 1 || bf < -1)
+		{
+			cout << root->_kv.first << " 节点不平衡" << endl;
+			return -1;
+		}
+
+		// 返回当前子树的高度
+		return (leftHeight > rightHeight ? leftHeight : rightHeight) + 1;
 	}
 
 private:
@@ -893,6 +942,10 @@ int main()
 	for (auto e : a)
 	{
 		t.insert(make_pair(e, e));
+
+		cout << "插入 " << e << " : "
+			<< (t.IsBalance() ? "平衡" : "不平衡")
+			<< endl;
 	}
 
 	t.Inorder();
