@@ -1035,8 +1035,7 @@ struct RBTreeNode
 		, _parent(nullptr)
 		, _kv(kv)
 		, _c(BLACK)
-	{
-	}
+	{}
 };
 
 template<class K, class V>
@@ -1062,7 +1061,7 @@ public:
 			if (cur->_kv.first > kv.first)
 			{
 				parent = cur;
-				cur = cur->_left
+				cur = cur->_left;
 			}
 			else if (cur->_kv.first < kv.first)
 			{
@@ -1170,70 +1169,169 @@ public:
 				}
 			}
 		}
-
 		_root->_c = BLACK;
 		return true;
 	}
 
-private:
-	void RotateR(Node* parent)
-	{
-		Node* subL = parent->_left;
-		Node* subLR = subL->_right;
-		Node* pparent = parent->_parent;
-
-		parent->_left = subLR;
-		subLR->_parent = parent;
-
-		subL->_right = parent;
-		parent->_parent = subL;
-
-		if (pparent->_left == parent)
-		{
-			pparent->_left = subL;
-		}
-		else
-		{
-			pparent->_right = subL;
-		}
-	}
 
 	void RotateL(Node* parent)
 	{
+		Node* pparent = parent->_parent;
 		Node* subR = parent->_right;
 		Node* subRL = subR->_left;
-		Node* pparent = parent->_parent;
 
 		parent->_right = subRL;
-		subRL->_parent = parent;
+		if (subRL)  // subRL不是空的时候需要指向父亲节点
+			subRL->_parent = parent;
 
 		subR->_left = parent;
 		parent->_parent = subR;
 
-		if (pparent->_left == parent)
+		// 1.parent是_root,现在subR是整棵树的根
+		// 2.parent为根的树只是整颗树中的子树，改变链接关系，那么subR要顶替他的位置
+		if (parent == _root)
 		{
-			pparent->_left = subR;
+			_root = subR;
+			subR->_parent = nullptr;
 		}
 		else
 		{
-			pparent->_right = subR;
+			if (pparent->_left == parent)
+				pparent->_left = subR;
+			else
+				pparent->_right = subR;
+
+			subR->_parent = pparent;
 		}
 	}
 
+	void RotateR(Node* parent)
+	{
+		Node* sunL = parent->_left;
+		Node* sunLR = sunL->_right;
+		Node* pparent = parent->_parent;
 
+		parent->_left = sunLR;
+		if (sunLR)
+			sunLR->_parent = parent;
+
+		sunL->_right = parent;
+		parent->_parent = sunL;
+
+		if (parent == _root)
+		{
+			_root = sunL;
+			sunL->_parent = nullptr;
+		}
+		else
+		{
+			if (pparent->_left == parent)
+				pparent->_left = sunL;
+			else
+				pparent->_right = sunL;
+
+			sunL->_parent = pparent;
+		}
+	}
+
+	void Inorder() const
+	{
+		InorderHelper(_root);
+	}
+
+	void InorderHelper(const Node* root) const
+	{
+		if (root == nullptr)
+			return;
+
+		InorderHelper(root->_left);
+		cout << root->_kv.first << " " << root->_kv.second << endl;
+		InorderHelper(root->_right);
+	}
+
+	bool IsBalance()
+	{
+		if (_root == nullptr)
+			return true;
+
+		// 1. 根节点必须是黑色
+		if (_root->_c == RED)
+			return false;
+
+		// 2. 统计最左路径的黑色节点数量，作为参考值
+		int refNum = 0;
+		Node* cur = _root;
+
+		while (cur)
+		{
+			if (cur->_c == BLACK)
+				++refNum;
+
+			cur = cur->_left;
+		}
+
+		// 3. 递归检查每一条路径
+		return Check(_root, 0, refNum);
+	}
+
+private:
 	Node* _root = nullptr;
-};
+	bool Check(Node* root, int blackNum, int refNum)
+	{
+		// 递归结束，走完一条路径
+		if (root == nullptr)
+		{
+			if (blackNum != refNum)
+			{
+				cout << "黑色节点数量不相等" << endl;
+				return false;
+			}
 
+			return true;
+		}
+
+		// 遇到黑色节点，计数++
+		if (root->_c == BLACK)
+		{
+			++blackNum;
+		}
+
+		// 检查是否存在连续的红色节点
+		if (root->_c == RED
+			&& root->_parent
+			&& root->_parent->_c == RED)
+		{
+			cout << "存在连续的红色节点" << endl;
+			return false;
+		}
+
+		// 递归检查左右子树
+		return Check(root->_left, blackNum, refNum)
+			&& Check(root->_right, blackNum, refNum);
+	}
+};
 
 int main()
 {
+	int a[] = { 16, 3, 7, 11, 9, 26, 18, 14, 15 };
 
+	RBTree<int, int> rbt;
+
+	for (auto e : a)
+	{
+		rbt.insert(make_pair(e, e));
+
+		cout << "插入节点：" << e
+			<< " 检查结果：" << rbt.IsBalance() << endl;
+	}
 
 	return 0;
 }
 ```
 
 
+
+**2**
 
 
 
