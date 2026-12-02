@@ -954,5 +954,522 @@ int main()
 }
 ```
 
+![image-20261201203314286](../picture/image-20261201203314286.png)
+
+**1.二叉搜索树----存储数据的时候方便进行高效的搜索。之前的数据结构都是暴利的搜索**
+
+​	**极端情况下--->有序进行插入----二叉搜索树就会退化为链表。效率低下。**
+
+**2.AVL树----在二叉搜索树的基础上加了一个条：左右子树高度差不超过1，左右子树也满足条件。 全部树都满足。**
+
+​	**增删查改搜索效率非常高：OlogN。内存足够将全部中国人放到AVL树中，查找一个人的信息，最多需要31次。 暴力需要14亿次。**
+
+**3.红黑树。**
+
+**AVL树总结**
+
+**增加：1.按照搜索树规则插入 2.b更新平衡因子 3.更新平衡因子的过程出现 -2 2。根据情况进行判断是那种旋转。**
+
+**删除：1.按照搜索树规则删除 2.b更新平衡因子 3.更新平衡因子的过程出现 -1 1。根据情况进行判断是那种旋转。**
+
+\1. 右边插入，父亲平衡因子 `++`，左边插入，父亲平衡因子 `--`。
+
+右边删除，父亲平衡因子 `--`，左边删除，父亲平衡因子 `++`。
+
+\2. 插入后，父亲的平衡因子变成 `0`，说明父亲所在的树高度不变，更新结束。
+
+删除后，父亲的平衡因子变成 `0`，说明父亲所在的树高度变了，继续往上更新。
+
+\3. 插入后，父亲的平衡因子变成 `1/-1`，说明父亲所在的树高度变了，继续往上更新。
+
+删除后，父亲的平衡因子变成 `1/-1`，说明父亲所在的树高度不变，更新结束。
+
+\4. 插入/删除后，父亲的平衡因子变成 `2/-2`，说明不平衡，旋转处理。
+
 # 4.2 红黑树
+
+**1.每个结点不是红色就是黑色**
+
+**2.根节点是黑色的 **
+
+**3.如果一个节点是红色的，则它的两个孩子结点是黑色的 **  **不存在连续的红节点。**
+
+**4.对于每个结点，从该结点到其所有后代叶结点的简单路径上，均 包含相同数目的黑色结点 **
+
+**5.每个叶子结点都是黑色的   (此处的叶子结点指的是空结点)**
+
+**总结1.根式黑的 2.没有连续的红节点  3.每条路径相同的黑节点。**
+
+```c++
+#include <iostream>
+using namespace std;
+
+enum Color
+{
+	BLACK,
+	RED,
+};
+
+template<class K, class V>
+struct RBTreeNode
+{
+	RBTreeNode<K, V>* _left;
+	RBTreeNode<K, V>* _right;
+	RBTreeNode<K, V>* _parent;
+	pair<K, V> _kv;
+	Color _c;
+
+	RBTreeNode(const pair<K,V>& kv)
+		:_left(nullptr)
+		,_right(nullptr)
+		,_parent(nullptr)
+		,_kv(kv)
+		,_c(BLACK)
+	{ }
+};
+
+template<class K, class V>
+class RBTree
+{
+	using Node = RBTreeNode<K, V>;
+public:
+
+	bool insert(const pair<K, V>& kv)
+	{
+		// 1根节点插入
+		if (_root == nullptr)
+		{
+			_root = new Node(kv);
+			_root->_c = BLACK;
+			return true;
+		}
+
+		Node* cur = _root;
+		Node* parent = nullptr;
+		while (cur)
+		{
+			if (cur->_kv.first > kv.first)
+			{
+				parent = cur;
+				cur = cur->_left
+			}
+			else if (cur->_kv.first < kv.first)
+			{
+				parent = cur;
+				cur = cur->_right;
+			}
+			else
+			{
+				return false;
+			}
+		}
+
+		cur = new Node(kv);
+		if (parent->_kv.first < kv.first)
+		{
+			parent->_right = cur;
+			cur->_parent = parent;
+		}
+		else
+		{
+			parent->_left = cur;
+			cur->_parent = parent;
+		}
+
+		// 1.情况1 cur红 parent红色 uncle红色 granfather黑色 
+	    // 	 解决  cur红 parent黑色 uncle黑色 granfather红色 
+		//          1.1如果g是根，把g变成黑色，结束
+		//          1.2如果g不根，再见g父亲的颜色 
+		//          1.2.1  g父亲的颜色黑色。结束
+		//          1.2.2  g父亲的颜色红色。继续往上处理
+		// 解法方法 p和u变黑 g变红继续处理
+
+		// 2.情况2 cur红 parent红色 uncle不存在or黑色 granfather黑色 
+		// 2.1叔叔不存在  --------------------cur就是新增的节点
+		// 2.2叔叔存在但是黑色-----------ur原来是黑的，这里cur变红，是由第一种情况变来的
+		// 选择+变色
+
+		// 3.第三种情况:cur为红，p为红，g为黑，u不存在/u为黑 只不过是折线
+		cur->_c = RED;
+		while (parent && parent->_c == RED)
+		{
+			Node* grandfather = parent->_parent;
+			if (grandfather->_left == parent)
+			{
+				Node* uncle = grandfather->_right;
+				if (uncle && uncle->_c == RED)
+				{
+					parent->_c = uncle->_c = BLACK;
+					grandfather->_c = RED;
+
+					cur = grandfather;
+					parent = cur->_parent;
+				}
+				else
+				{
+					if (cur == parent->_right)
+					{
+						RotateL(parent);
+						swap(parent, cur);
+					}
+
+					RotateR(grandfather);
+					grandfather->_c = RED;
+					parent->_c = BLACK;
+
+					break;
+				}
+			}
+			else
+			{
+
+			}
+		}
+
+		_root->_c = BLACK;
+		return true;
+	}
+
+private:
+	Node* _root = nullptr;
+};
+
+
+int main()
+{
+
+
+	return 0;
+}
+```
+
+
+
+
+
+```c++
+#include <iostream>
+#include <utility>
+using namespace std;
+
+enum Color
+{
+	BLACK,
+	RED,
+};
+
+template<class K, class V>
+struct RBTreeNode
+{
+	RBTreeNode<K, V>* _left;
+	RBTreeNode<K, V>* _right;
+	RBTreeNode<K, V>* _parent;
+	pair<K, V> _kv;
+	Color _c;
+
+	RBTreeNode(const pair<K, V>& kv)
+		:_left(nullptr)
+		,_right(nullptr)
+		,_parent(nullptr)
+		,_kv(kv)
+		,_c(RED)
+	{ }
+};
+
+template<class K, class V>
+class RBTree
+{
+	using Node = RBTreeNode<K, V>;
+
+public:
+
+	bool insert(const pair<K, V>& kv)
+	{
+		// 1. 根节点插入
+		if (_root == nullptr)
+		{
+			_root = new Node(kv);
+			_root->_c = BLACK;
+			return true;
+		}
+
+		// 2. 按照二叉搜索树的规则寻找插入位置
+		Node* cur = _root;
+		Node* parent = nullptr;
+
+		while (cur)
+		{
+			if (cur->_kv.first > kv.first)
+			{
+				parent = cur;
+				cur = cur->_left;
+			}
+			else if (cur->_kv.first < kv.first)
+			{
+				parent = cur;
+				cur = cur->_right;
+			}
+			else
+			{
+				return false;
+			}
+		}
+
+		// 3. 插入新节点
+		cur = new Node(kv);
+
+		if (parent->_kv.first < kv.first)
+		{
+			parent->_right = cur;
+			cur->_parent = parent;
+		}
+		else
+		{
+			parent->_left = cur;
+			cur->_parent = parent;
+		}
+
+		cur->_c = RED;
+
+		// 4. 调整红黑树
+		while (parent && parent->_c == RED)
+		{
+			Node* grandfather = parent->_parent;
+
+			// parent 在 grandfather 的左边
+			if (grandfather->_left == parent)
+			{
+				Node* uncle = grandfather->_right;
+
+				// 情况一：叔叔存在且为红色
+				// 变色 + 继续向上处理
+				if (uncle && uncle->_c == RED)
+				{
+					parent->_c = BLACK;
+					uncle->_c = BLACK;
+					grandfather->_c = RED;
+
+					cur = grandfather;
+					parent = cur->_parent;
+				}
+
+				// 情况二、三：叔叔不存在或者为黑色
+				else
+				{
+					// 情况三：左右双旋
+					// 先将折线转换成直线
+					if (cur == parent->_right)
+					{
+						RotateL(parent);
+						swap(parent, cur);
+					}
+
+					// 情况二：右单旋 + 变色
+					RotateR(grandfather);
+					grandfather->_c = RED;
+					parent->_c = BLACK;
+
+					break;
+				}
+			}
+
+			// parent 在 grandfather 的右边
+			else
+			{
+				Node* uncle = grandfather->_left;
+
+				// 情况一：叔叔存在且为红色
+				// 变色 + 继续向上处理
+				if (uncle && uncle->_c == RED)
+				{
+					parent->_c = BLACK;
+					uncle->_c = BLACK;
+					grandfather->_c = RED;
+
+					cur = grandfather;
+					parent = cur->_parent;
+				}
+
+				// 情况二、三：叔叔不存在或者为黑色
+				else
+				{
+					// 情况三：右左双旋
+					// 先将折线转换成直线
+					if (cur == parent->_left)
+					{
+						RotateR(parent);
+						swap(parent, cur);
+					}
+
+					// 情况二：左单旋 + 变色
+					RotateL(grandfather);
+					grandfather->_c = RED;
+					parent->_c = BLACK;
+
+					break;
+				}
+			}
+		}
+
+		// 保证根节点始终为黑色
+		_root->_c = BLACK;
+
+		return true;
+	}
+
+	void InOrder()
+	{
+		_InOrder(_root);
+		cout << endl;
+	}
+
+private:
+
+	// 左单旋
+	void RotateL(Node* parent)
+	{
+		Node* subR = parent->_right;
+		Node* subRL = subR->_left;
+		Node* ppNode = parent->_parent;
+
+		parent->_right = subRL;
+
+		if (subRL)
+		{
+			subRL->_parent = parent;
+		}
+
+		subR->_left = parent;
+		parent->_parent = subR;
+
+		// parent 原来是根节点
+		if (parent == _root)
+		{
+			_root = subR;
+			subR->_parent = nullptr;
+		}
+		else
+		{
+			if (ppNode->_left == parent)
+			{
+				ppNode->_left = subR;
+			}
+			else
+			{
+				ppNode->_right = subR;
+			}
+
+			subR->_parent = ppNode;
+		}
+	}
+
+	// 右单旋
+	void RotateR(Node* parent)
+	{
+		Node* subL = parent->_left;
+		Node* subLR = subL->_right;
+		Node* ppNode = parent->_parent;
+
+		parent->_left = subLR;
+
+		if (subLR)
+		{
+			subLR->_parent = parent;
+		}
+
+		subL->_right = parent;
+		parent->_parent = subL;
+
+		// parent 原来是根节点
+		if (parent == _root)
+		{
+			_root = subL;
+			subL->_parent = nullptr;
+		}
+		else
+		{
+			if (ppNode->_left == parent)
+			{
+				ppNode->_left = subL;
+			}
+			else
+			{
+				ppNode->_right = subL;
+			}
+
+			subL->_parent = ppNode;
+		}
+	}
+
+	void _InOrder(Node* root)
+	{
+		if (root == nullptr)
+		{
+			return;
+		}
+
+		_InOrder(root->_left);
+
+		cout << root->_kv.first << " "
+			<< root->_kv.second << " "
+			<< (root->_c == RED ? "RED" : "BLACK")
+			<< endl;
+
+		_InOrder(root->_right);
+	}
+
+private:
+	Node* _root = nullptr;
+};
+
+int main()
+{
+	RBTree<int, int> tree;
+
+	int a[] = { 16, 3, 7, 11, 9, 26, 18, 14, 15 };
+
+	for (auto e : a)
+	{
+		tree.insert(make_pair(e, e));
+	}
+
+	tree.InOrder();
+
+	return 0;
+}
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
