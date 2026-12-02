@@ -1029,13 +1029,14 @@ struct RBTreeNode
 	pair<K, V> _kv;
 	Color _c;
 
-	RBTreeNode(const pair<K,V>& kv)
+	RBTreeNode(const pair<K, V>& kv)
 		:_left(nullptr)
-		,_right(nullptr)
-		,_parent(nullptr)
-		,_kv(kv)
-		,_c(BLACK)
-	{ }
+		, _right(nullptr)
+		, _parent(nullptr)
+		, _kv(kv)
+		, _c(BLACK)
+	{
+	}
 };
 
 template<class K, class V>
@@ -1087,19 +1088,31 @@ public:
 		}
 
 		// 1.情况1 cur红 parent红色 uncle红色 granfather黑色 
-	    // 	 解决  cur红 parent黑色 uncle黑色 granfather红色 
+		// 	 解决  cur红 parent黑色 uncle黑色 granfather红色：1.恢复黑色节点数量不变 2.红色的不能连续
 		//          1.1如果g是根，把g变成黑色，结束
 		//          1.2如果g不根，再见g父亲的颜色 
 		//          1.2.1  g父亲的颜色黑色。结束
-		//          1.2.2  g父亲的颜色红色。继续往上处理
+		//          1.2.2  g父亲的颜色红色。继续往上处理.  g是红色，g父亲也是红色，继续处理。
 		// 解法方法 p和u变黑 g变红继续处理
 
 		// 2.情况2 cur红 parent红色 uncle不存在or黑色 granfather黑色 
 		// 2.1叔叔不存在  --------------------cur就是新增的节点
 		// 2.2叔叔存在但是黑色-----------ur原来是黑的，这里cur变红，是由第一种情况变来的
 		// 选择+变色
+		
+
+		/*   红       黑
+			parent   uncle
+		 红
+		cur
+		*/
 
 		// 3.第三种情况:cur为红，p为红，g为黑，u不存在/u为黑 只不过是折线
+		/*   红        黑
+			parent   uncle
+			     红
+				cur
+		*/
 		cur->_c = RED;
 		while (parent && parent->_c == RED)
 		{
@@ -1132,7 +1145,29 @@ public:
 			}
 			else
 			{
+				Node* uncle = grandfather->_left;
+				if (uncle && uncle->_c == RED)
+				{
+					parent->_c = uncle->_c = BLACK;
+					grandfather->_c = RED;
 
+					cur = grandfather;
+					parent = cur->_parent;
+				}
+				else
+				{
+					if (cur == parent->_left)
+					{
+						RotateR(parent);
+						swap(parent, cur);
+					}
+
+					RotateL(grandfather);
+					grandfather->_c = RED;
+					parent->_c = BLACK;
+
+					break;
+				}
 			}
 		}
 
@@ -1141,6 +1176,51 @@ public:
 	}
 
 private:
+	void RotateR(Node* parent)
+	{
+		Node* subL = parent->_left;
+		Node* subLR = subL->_right;
+		Node* pparent = parent->_parent;
+
+		parent->_left = subLR;
+		subLR->_parent = parent;
+
+		subL->_right = parent;
+		parent->_parent = subL;
+
+		if (pparent->_left == parent)
+		{
+			pparent->_left = subL;
+		}
+		else
+		{
+			pparent->_right = subL;
+		}
+	}
+
+	void RotateL(Node* parent)
+	{
+		Node* subR = parent->_right;
+		Node* subRL = subR->_left;
+		Node* pparent = parent->_parent;
+
+		parent->_right = subRL;
+		subRL->_parent = parent;
+
+		subR->_left = parent;
+		parent->_parent = subR;
+
+		if (pparent->_left == parent)
+		{
+			pparent->_left = subR;
+		}
+		else
+		{
+			pparent->_right = subR;
+		}
+	}
+
+
 	Node* _root = nullptr;
 };
 
