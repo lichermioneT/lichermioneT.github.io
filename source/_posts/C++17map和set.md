@@ -1629,7 +1629,542 @@ int main()
 
 
 
+# 4.3 set
 
+```c++
+#pragma once
+#include "RBTree.h"
+
+namespace lic
+{
+	template<class K>
+	class set
+	{
+	private:
+		struct SetKeyOfT
+		{
+			const K& operator()(const K& k)
+			{
+				return k;
+			}
+		};
+
+	public:
+		void insert(const K& k)
+		{
+			_t.insert(k);
+		}
+
+		void inorder()
+		{
+			_t.Inorder();
+		}
+
+		using iterator = typename RBTree<K, K, SetKeyOfT>::iterator;
+
+		iterator begin()
+		{
+			return _t.begin();
+		}
+
+		iterator end()
+		{
+			return _t.end();
+		}
+
+	private:
+		RBTree<K, K, SetKeyOfT> _t;
+	};
+}
+```
+
+
+
+# 4.4map
+
+```c++
+#pragma once
+#include "RBTree.h"
+
+namespace lic
+{
+	template<class K, class V>
+	class map
+	{
+	public:
+		struct MapKeyOfT
+		{
+			const K& operator()(const std::pair<K, V>& kv)
+			{
+				return kv.first;
+			}
+		};
+
+		void insert(const std::pair<K, V>& kv)
+		{
+			_t.insert(kv);
+		}
+
+		void inorder()
+		{
+			_t.Inorder();
+		}
+
+		using iterator = typename RBTree<K, std::pair<K, V>,MapKeyOfT>::iterator;
+		iterator begin()
+		{
+			return _t.begin();
+		}
+
+		iterator end()
+		{
+			return _t.end();
+		}
+
+	private:
+		RBTree<K, std::pair<K, V>, MapKeyOfT> _t;
+	};
+}
+```
+
+
+
+## 公共的部分
+
+```c++
+#pragma once
+using  std::swap;
+using  std::cout;
+using  std::endl;
+enum Color
+{
+	BLACK,
+	RED,
+};
+
+template<class T>
+struct RBTreeNode
+{
+	RBTreeNode<T>* _left;
+	RBTreeNode<T>* _right;
+	RBTreeNode<T>* _parent;
+	T _data;
+	Color _c;
+
+	RBTreeNode(const T& data)
+		:_left(nullptr)
+		, _right(nullptr)
+		, _parent(nullptr)
+		, _data(data)
+		, _c(RED)
+	{}
+};
+
+template<class T,class Ref, class Ptr>
+struct __iterator
+{
+	using Node = RBTreeNode<T>;
+	using Self = __iterator<T, Ref, Ptr>;
+	Node* _node;
+
+	__iterator(Node* node)
+		:_node(node)
+	{}
+
+	Ref operator*()
+	{
+		return _node->_data;
+	}
+
+	Ptr operator->()
+	{
+		return &_node->_data;
+	}
+
+	Self operator++()
+	{
+		// 1.右边不是空的
+		//1、如果右不为空，中序的下一个就是右子树的最左节点沿着路径往上找孩子是它的左的那个祖先
+		//2、如果右为空，表示_node所在的子树已经放完成，在一个节点在他的祖先中找
+		if (_node->_right)
+		{
+			Node* subleft = _node->_right;
+			while (subleft->_left)
+			{
+				subleft = subleft->_left;
+			}
+
+			_node = subleft;
+		}
+		else
+		{
+			Node* cur = _node;
+			Node* parent = cur->_parent;
+			while (parent && cur == parent->_right)
+			{
+				cur = cur->_parent;
+				parent = parent->_parent;
+			}
+
+			_node = parent;
+		}
+
+		return *this;
+	}
+
+	Self operator++(int)
+	{
+		Self temp(*this);
+
+		*this++;
+
+		return temp;
+	}
+
+	Self operator--()
+	{
+		// 
+	}
+
+	Self operator--(int)
+	{
+		// 
+	}
+
+	bool operator!=(const Self& s)
+	{
+		return _node != s._node;
+	}
+};
+
+template<class K, class T, class KOfT>
+class RBTree
+{
+	using Node = RBTreeNode<T>;
+public:
+	using iterator = __iterator<T, T&, T*>;
+	using const_iterator = __iterator<T, const T&, const T*>;
+
+	iterator begin()
+	{
+		Node* cur = _root;
+		while (cur && cur->_left)
+		{
+			cur = cur->_left;
+		}
+
+		return cur;
+	}
+
+	iterator end()
+	{
+		return iterator(nullptr);
+	}
+
+	bool insert(const T& data)
+	{
+		// 1根节点插入
+		if (_root == nullptr)
+		{
+			_root = new Node(data);
+			_root->_c = BLACK;
+			return true;
+		}
+
+		KOfT koft;
+		Node* cur = _root;
+		Node* parent = nullptr;
+		while (cur)
+		{
+			if (koft(cur->_data) > koft(data))
+			{
+				parent = cur;
+				cur = cur->_left;
+			}
+			else if (koft(cur->_data) < koft(data))
+			{
+				parent = cur;
+				cur = cur->_right;
+			}
+			else
+			{
+				return false;
+			}
+		}
+
+		cur = new Node(data);
+		if (koft(parent->_data) < koft(cur->_data))
+		{
+			parent->_right = cur;
+			cur->_parent = parent;
+		}
+		else
+		{
+			parent->_left = cur;
+			cur->_parent = parent;
+		}
+
+		// 1.情况1 cur红 parent红色 uncle红色 granfather黑色 
+		// 	 解决  cur红 parent黑色 uncle黑色 granfather红色：1.恢复黑色节点数量不变 2.红色的不能连续
+		//          1.1如果g是根，把g变成黑色，结束
+		//          1.2如果g不根，再见g父亲的颜色 
+		//          1.2.1  g父亲的颜色黑色。结束
+		//          1.2.2  g父亲的颜色红色。继续往上处理.  g是红色，g父亲也是红色，继续处理。
+		// 解法方法 p和u变黑 g变红继续处理
+
+		// 2.情况2 cur红 parent红色 uncle不存在or黑色 granfather黑色 
+		// 2.1叔叔不存在  --------------------cur就是新增的节点
+		// 2.2叔叔存在但是黑色-----------ur原来是黑的，这里cur变红，是由第一种情况变来的
+		// 选择+变色
+
+
+		/*   红       黑
+			parent   uncle
+		 红
+		cur
+		*/
+
+		// 3.第三种情况:cur为红，p为红，g为黑，u不存在/u为黑 只不过是折线
+		/*   红        黑
+			parent   uncle
+				 红
+				cur
+		*/
+		cur->_c = RED;
+		while (parent && parent->_c == RED)
+		{
+			Node* grandfather = parent->_parent;
+			if (grandfather->_left == parent)
+			{
+				Node* uncle = grandfather->_right;
+				if (uncle && uncle->_c == RED)
+				{
+					parent->_c = uncle->_c = BLACK;
+					grandfather->_c = RED;
+
+					cur = grandfather;
+					parent = cur->_parent;
+				}
+				else
+				{
+					if (cur == parent->_right)
+					{
+						RotateL(parent);
+						swap(parent, cur);
+					}
+
+					RotateR(grandfather);
+					grandfather->_c = RED;
+					parent->_c = BLACK;
+
+					break;
+				}
+			}
+			else
+			{
+				Node* uncle = grandfather->_left;
+				if (uncle && uncle->_c == RED)
+				{
+					parent->_c = uncle->_c = BLACK;
+					grandfather->_c = RED;
+
+					cur = grandfather;
+					parent = cur->_parent;
+				}
+				else
+				{
+					if (cur == parent->_left)
+					{
+						RotateR(parent);
+						swap(parent, cur);
+					}
+
+					RotateL(grandfather);
+					grandfather->_c = RED;
+					parent->_c = BLACK;
+
+					break;
+				}
+			}
+		}
+		_root->_c = BLACK;
+		return true;
+	}
+
+	void RotateL(Node* parent)
+	{
+		Node* pparent = parent->_parent;
+		Node* subR = parent->_right;
+		Node* subRL = subR->_left;
+
+		parent->_right = subRL;
+		if (subRL)  // subRL不是空的时候需要指向父亲节点
+			subRL->_parent = parent;
+
+		subR->_left = parent;
+		parent->_parent = subR;
+
+		// 1.parent是_root,现在subR是整棵树的根
+		// 2.parent为根的树只是整颗树中的子树，改变链接关系，那么subR要顶替他的位置
+		if (parent == _root)
+		{
+			_root = subR;
+			subR->_parent = nullptr;
+		}
+		else
+		{
+			if (pparent->_left == parent)
+				pparent->_left = subR;
+			else
+				pparent->_right = subR;
+
+			subR->_parent = pparent;
+		}
+	}
+
+	void RotateR(Node* parent)
+	{
+		Node* sunL = parent->_left;
+		Node* sunLR = sunL->_right;
+		Node* pparent = parent->_parent;
+
+		parent->_left = sunLR;
+		if (sunLR)
+			sunLR->_parent = parent;
+
+		sunL->_right = parent;
+		parent->_parent = sunL;
+
+		if (parent == _root)
+		{
+			_root = sunL;
+			sunL->_parent = nullptr;
+		}
+		else
+		{
+			if (pparent->_left == parent)
+				pparent->_left = sunL;
+			else
+				pparent->_right = sunL;
+
+			sunL->_parent = pparent;
+		}
+	}
+
+	Node* find(const K& key)
+	{
+		KOfT koft;
+		Node* cur = _root;
+		while (cur)
+		{
+			if (koft(cur->_data) < koft(key))
+			{
+				cur = cur->_right;
+			}
+			else if(koft(cur->_data) > koft(key))
+			{
+				cur = cur->_left;
+			}
+			else
+			{
+				return nullptr;
+			}
+		}
+
+		return cur;
+	}
+
+	void Inorder() const
+	{
+		InorderHelper(_root);
+	}
+
+	//void InorderHelper(const Node* root) const
+	//{
+	//	if (root == nullptr)
+	//		return;
+
+	//	InorderHelper(root->_left);
+	//	//cout << root->_kv.first << " " << root->_kv.second << endl;
+	//	InorderHelper(root->_right);
+	//}
+
+	void InorderHelper(const Node* root) const
+	{
+		if (root == nullptr)
+			return;
+
+		InorderHelper(root->_left);
+
+		KOfT koft;  // ✅ 创建仿函数对象
+		std::cout << koft(root->_data) << " ";  // ✅ 提取Key
+
+		InorderHelper(root->_right);
+	}
+
+
+	bool IsBalance()
+	{
+		if (_root == nullptr)
+			return true;
+
+		// 1. 根节点必须是黑色
+		if (_root->_c == RED)
+			return false;
+
+		// 2. 统计最左路径的黑色节点数量，作为参考值
+		int refNum = 0;
+		Node* cur = _root;
+
+		while (cur)
+		{
+			if (cur->_c == BLACK)
+				++refNum;
+
+			cur = cur->_left;
+		}
+
+		// 3. 递归检查每一条路径
+		return Check(_root, 0, refNum);
+	}
+
+private:
+	Node* _root = nullptr;
+	bool Check(Node* root, int blackNum, int refNum)
+	{
+		// 递归结束，走完一条路径
+		if (root == nullptr)
+		{
+			if (blackNum != refNum)
+			{
+				cout << "黑色节点数量不相等" << endl;
+				return false;
+			}
+
+			return true;
+		}
+
+		// 遇到黑色节点，计数++
+		if (root->_c == BLACK)
+		{
+			++blackNum;
+		}
+
+		// 检查是否存在连续的红色节点
+		if (root->_c == RED
+			&& root->_parent
+			&& root->_parent->_c == RED)
+		{
+			cout << "存在连续的红色节点" << endl;
+			return false;
+		}
+
+		// 递归检查左右子树
+		return Check(root->_left, blackNum, refNum)
+			&& Check(root->_right, blackNum, refNum);
+	}
+};
+```
 
 
 
