@@ -15,7 +15,7 @@ order: 17
 
 # 1. 关联式容器
 
-**序列式容器：string vecotr list stack queue arrary **
+**序列式容器：string vecotr list stack queue arrary** 
 
 **关联是容器：里面存放的是<key, value>**
 

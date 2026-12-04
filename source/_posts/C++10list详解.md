@@ -283,10 +283,10 @@ namespace lic
 	{
 		// 全缺省构造函数
 		__list_node(const T& value = T())
-		{
-			_data = value;
-			_next = _prev = nullptr;
-		}
+			:_next(nullptr)
+			,_prev(nullptr)
+			,_data(value)
+		{}
 
 		__list_node<T>* _next; // 指向前一个node
 		__list_node<T>* _prev; // 指后前一个node
@@ -309,7 +309,7 @@ namespace lic
 		// 构造函数
 		__list_iterator(Node* node)
 			:_node(node)
-		{ }
+		{}
 
 		// 返回迭代器的数据
 		Ref operator*()
@@ -361,29 +361,29 @@ namespace lic
 	template<class T>
 	class list
 	{
-		using Node = __list_node<T>;
+		using Node = __list_node<T>; // 节点
 	public:
-		using iterator = __list_iterator<T, T&, T*>;
-		using const_iterator = __list_iterator<T, const T&, const T*>;
+		using iterator = __list_iterator<T, T&, T*>;  // 迭代器
+		using const_iterator = __list_iterator<T, const T&, const T*>;  // const迭代器
 
-		iterator begin() 
+		iterator begin()
 		{
-			return iterator(_head->_next);
+			return iterator(_head->_next); // 普通的迭代器
 		}
 
 		iterator end()
 		{
-			return iterator(_head);
+			return iterator(_head);  // 普通的迭代器
 		}
 
 		const_iterator cbegin() const
 		{
-			return const_iterator(_head->_next);
+			return const_iterator(_head->_next); // 常量迭代器
 		}
 
 		const_iterator cend() const
 		{
-			return const_iterator(_head);
+			return const_iterator(_head); // 常量迭代器
 		}
 
 		const_iterator begin() const
@@ -397,7 +397,7 @@ namespace lic
 		}
 
 		// 带头双向，循环链表
-		list() 
+		list()
 		{
 			_head = new Node;
 			_head->_next = _head;
